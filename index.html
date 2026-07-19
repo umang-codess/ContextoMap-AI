@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <script>
+    window.onerror = function (message, source, lineno, colno, error) {
+      const errDiv = document.createElement('div');
+      errDiv.style = 'position:fixed; top:0; left:0; width:100%; background:rgba(239,68,68,0.95); color:white; padding:15px; z-index:99999; font-family:monospace; font-size:12px; border-bottom:2px solid red;';
+      errDiv.innerHTML = '<strong>Unhandled Runtime Error:</strong> ' + message + ' at ' + source + ':' + lineno + ':' + colno;
+      document.body.appendChild(errDiv);
+      return false;
+    };
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ContextoMap AI</title>
+  <meta name="description" content="AI-powered mobility intelligence platform. We don't optimize destinations. We optimize people.">
+  
+  <!-- Fonts — clean, Apple-adjacent typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Leaflet CSS for Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  
+  <!-- App Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <div class="page-shell">
+  <!-- Navigation / Top Bar -->
+  <header class="topbar">
+    <div class="topbar-start">
+      <button type="button" id="mobile-menu-btn" class="mobile-menu-btn" aria-label="Open navigation menu" aria-expanded="false" aria-controls="primary-nav">
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+      </button>
+      <div class="brand">
+        <div class="logo-mark" aria-hidden="true"></div>
+        <div class="brand-text">
+          <span class="brand-title">ContextoMap</span>
+          <span class="brand-suffix">AI</span>
+        </div>
+      </div>
+    </div>
+    <nav id="primary-nav" class="nav-actions" aria-label="Primary navigation">
+      <button id="toggle-debug-btn" class="icon-btn secondary-btn" title="Toggle Developer Debug Panel">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><line x1="9" x2="15" y1="9" y2="15"/><line x1="15" x2="9" y1="9" y2="15"/></svg>
+        <span>Telemetry</span>
+      </button>
+      <button id="settings-btn" class="icon-btn" title="API Configuration">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.1a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>Keys</span>
+      </button>
+    </nav>
+  </header>
+  <div id="mobile-nav-backdrop" class="mobile-nav-backdrop" aria-hidden="true"></div>
+
+  <!-- Main Container -->
+  <main id="main-content" class="app-container">
+    
+    <!-- LEFT SIDEBAR: Search Engine -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h1>Mobility Intelligence</h1>
+        <p class="tagline">"We don't optimize destinations. We optimize people."</p>
+      </div>
+
+      <div class="search-form">
+        <!-- Source Input Group -->
+        <div class="input-group">
+          <label for="source-input">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>
+            Starting Location
+          </label>
+          <div class="input-wrapper">
+            <input type="text" id="source-input" placeholder="e.g. Varanasi" autocomplete="off">
+            <button class="clear-input-btn" id="clear-source" title="Clear">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
+            </button>
+            <div class="autocomplete-dropdown" id="source-dropdown"></div>
+          </div>
+        </div>
+
+        <!-- Destination Input Group -->
+        <div class="input-group">
+          <label for="destination-input">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            Destination
+          </label>
+          <div class="input-wrapper">
+            <input type="text" id="destination-input" placeholder="e.g. kanpur" autocomplete="off">
+            <button class="clear-input-btn" id="clear-dest" title="Clear">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
+            </button>
+            <div class="autocomplete-dropdown" id="dest-dropdown"></div>
+          </div>
+        </div>
+
+        <!-- Persona Engine Selector -->
+        <div class="input-group">
+          <label>
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            User Persona Alignment
+          </label>
+          <div class="persona-selector" id="persona-container">
+            <!-- Dynamic selection pills loaded by script.js -->
+          </div>
+          <div class="persona-description" id="persona-desc-box">
+            Select a persona to align scores.
+          </div>
+        </div>
+
+        <button id="calculate-journey-btn" class="primary-btn">
+          <span>Analyze Mobility Matrix</span>
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y1="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- RIGHT WORKSPACE: Maps, Weather & Recommendation Dashboard -->
+    <section class="dashboard">
+      
+      <!-- Welcome Slate (Shown initially) -->
+      <div id="welcome-slate" class="slate-card">
+        <div class="welcome-mark" aria-hidden="true"></div>
+        <h2>contextoMap AI</h2>
+        <p>A cognitive routing environment that analyzes geography, live meteorology, regional barriers, and personal priority matrices to engineer custom commute vectors.</p>
+        <div class="demo-hints">
+          <p>Quick start trial locations:</p>
+          <div class="pill-group">
+            <span class="demo-pill" data-src="Varanasi" data-dst="sarnath">Varanasi junction → Sarnath</span>
+            <span class="demo-pill" data-src="Mumbai" data-dst="Pune">Mumbai → Pune</span>
+            <span class="demo-pill" data-src="London, UK" data-dst="Paris, France">London → Paris</span>
+            <span class="demo-pill" data-src="Tokyo, Japan" data-dst="Singapore">Tokyo → Singapore</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Dashboard Layout (Hidden by default) -->
+      <div id="results-dashboard" class="results-layout" style="display: none;">
+        
+        <!-- Header Grid: Geography Classification & Weather -->
+        <div class="dashboard-header-grid">
+          <!-- Geography Metadata -->
+          <div class="panel-card geo-card">
+            <div class="card-tag">Geography Vector</div>
+            <h3 id="geo-distance">0.0 km</h3>
+            <p id="geo-classification" class="geo-type">Local Journey</p>
+            <div class="geo-details">
+              <span id="geo-source-text">Source: --</span>
+              <span class="separator">→</span>
+              <span id="geo-dest-text">Destination: --</span>
+            </div>
+          </div>
+
+          <!-- Weather intelligence -->
+          <div class="panel-card weather-card">
+            <div class="card-tag">Meteorological Intelligence</div>
+            <div class="weather-split">
+              <div class="weather-node">
+                <div class="node-title" id="weather-src-city">Source</div>
+                <div class="node-main">
+                  <span class="temp" id="weather-src-temp">--°C</span>
+                  <span class="desc" id="weather-src-desc">--</span>
+                </div>
+              </div>
+              <div class="weather-divider"></div>
+              <div class="weather-node">
+                <div class="node-title" id="weather-dst-city">Destination</div>
+                <div class="node-main">
+                  <span class="temp" id="weather-dst-temp">--°C</span>
+                  <span class="desc" id="weather-dst-desc">--</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Middle Row: Interactive Map & Live Insights -->
+        <div class="dashboard-middle-grid">
+          <!-- Interactive Map Container -->
+          <div class="panel-card map-panel">
+            <div class="card-tag">Spatial Vector Map</div>
+            <div id="map"></div>
+          </div>
+
+          <!-- Live City Intelligence Panel -->
+          <div class="panel-card intelligence-panel">
+            <div class="card-tag">Live City Insights</div>
+            <div id="city-insights-list" class="insights-container">
+              <!-- Dynamically populated warnings / statuses -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Row: Ranked Transits -->
+        <div class="panel-card recommendations-panel">
+          <div class="card-tag">Optimized Commute Options</div>
+          <div id="transit-options-list" class="recommendations-container">
+            <!-- Dynamically populated cards -->
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <h2 class="footer-title">contextoMap AI</h2>
+        <p class="footer-tagline">"We don't optimize destinations. We optimize people."</p>
+      </div>
+      <div class="footer-details">
+        <div class="footer-block">
+          <h3>Project</h3>
+          <p>Built for:<br><strong>personal project</strong></p>
+        </div>
+        <div class="footer-block">
+         made by- <p><strong>Umang Dubey</strong></p>
+        </div>
+        <div class="footer-block">
+          <h3>College</h3>
+          <p>Ashoka institute of technology<br>Varanasi</p>
+        </div>
+        <div class="footer-block">
+          <h3>Department</h3>
+          <p>Computer Science and Engineering</p>
+        </div>
+        <div class="footer-block">
+          <h3>Contact</h3>
+          <p>
+            <a href="mailto: dubeyumang000@gmail.com">dubeyumang000@gmail.com</a><br>
+            <a href="tel:8382076176">8382076176</a>
+          </p>
+        </div>
+        <div class="footer-block">
+          <h3>Repository</h3>
+          <a href="https://github.com/umang-codess/ContextoMap-AI" class="footer-github" target="_blank" rel="noopener noreferrer" aria-label="ContextoMap AI on GitHub">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+            <span>Umang Dubey-  ContextoMap</span>
+          </a>
+        </div>
+      </div>
+      <p class="footer-copy">&copy; 2026 ContextoMap. All rights reserved.</p>
+    </div>
+  </footer>
+  </div>
+
+  <!-- Side Panel: AI Route Explanation and Detailed Breakdown -->
+  <div id="details-drawer" class="details-drawer">
+    <div class="drawer-header">
+      <h2>Route Evaluation</h2>
+      <button id="close-drawer-btn" class="icon-btn circle-btn" title="Close Drawer">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
+      </button>
+    </div>
+    
+    <div class="drawer-content">
+      <div class="drawer-hero">
+        <div class="drawer-mode-icon" id="drawer-primary-icon"></div>
+        <div>
+          <h3 id="drawer-route-title">Metro Express</h3>
+          <p id="drawer-route-subtitle">Commute Option Details</p>
+        </div>
+        <div class="score-circle-wrapper">
+          <div class="score-circle">
+            <span id="drawer-score-val">90</span>
+            <span class="score-lbl">Score</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Metrics Radar/Sliders -->
+      <div class="drawer-section">
+        <h4>Multivariable Metrics</h4>
+        <div class="metrics-grid">
+          <div class="metric-row">
+            <span class="metric-label">Safety</span>
+            <div class="metric-track"><div id="metric-bar-safety" class="metric-fill safe"></div></div>
+            <span class="metric-value" id="metric-val-safety">8.5</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-label">Comfort</span>
+            <div class="metric-track"><div id="metric-bar-comfort" class="metric-fill comfort"></div></div>
+            <span class="metric-value" id="metric-val-comfort">7.0</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-label">Reliability</span>
+            <div class="metric-track"><div id="metric-bar-reliability" class="metric-fill reliability"></div></div>
+            <span class="metric-value" id="metric-val-reliability">9.2</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-label">Sustainability</span>
+            <div class="metric-track"><div id="metric-bar-sustainability" class="metric-fill sustain"></div></div>
+            <span class="metric-value" id="metric-val-sustainability">9.5</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-label">Time Rating</span>
+            <div class="metric-track"><div id="metric-bar-time" class="metric-fill time"></div></div>
+            <span class="metric-value" id="metric-val-time">7.0</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-label">Cost Rating</span>
+            <div class="metric-track"><div id="metric-bar-cost" class="metric-fill cost"></div></div>
+            <span class="metric-value" id="metric-val-cost">9.0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Telemetry Stats -->
+      <div class="telemetry-stats-grid">
+        <div class="stat-card">
+          <span class="stat-lbl">Distance</span>
+          <span class="stat-val" id="drawer-stat-dist">-- km</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-lbl">Est. Duration</span>
+          <span class="stat-val" id="drawer-stat-time">-- min</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-lbl">Cost Vector</span>
+          <span class="stat-val" id="drawer-stat-cost">--</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-lbl">CO₂ Footprint</span>
+          <span class="stat-val" id="drawer-stat-carbon">-- kg</span>
+        </div>
+      </div>
+
+      <!-- AI Recommendation Explanation -->
+      <div class="drawer-section">
+        <div class="section-title-with-ai">
+          <h4>AI Recommendation Analysis</h4>
+          <span class="ai-badge">Gemini AI</span>
+        </div>
+        <div class="ai-loading-spinner" id="drawer-ai-loading" style="display: none;">
+          <div class="spinner"></div>
+          <span>Cognitive assessment compiling...</span>
+        </div>
+        <div class="ai-box" id="drawer-ai-explanation">
+          Configure Gemini API Key in Settings to get real-time cognitive reasoning. Currently running local rules simulator.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING AI ASSISTANT -->
+  <div class="assistant-wrapper">
+    <!-- Assistant Button -->
+    <button id="assistant-trigger" class="assistant-trigger" title="Ask contextomap Assistant" aria-label="Open contextomap Assistant">
+      <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    </button>
+
+    <!-- Assistant Chat Window -->
+    <div id="assistant-panel" class="assistant-panel" style="display: none;">
+      <div class="panel-header">
+        <div class="ai-avatar"></div>
+        <div>
+          <h3>contextomap Agent</h3>
+          <p class="status-indicator">Online — Contextual Intelligence</p>
+        </div>
+        <button id="close-assistant-btn" class="icon-btn circle-btn" title="Minimize Chat">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="assistant-chat-body" id="chat-body">
+        <div class="message system-msg">
+          Hello! I am your Mobility Intelligence Assistant. Search a route to generate local recommendations, or ask me any question about travel optimization, safety parameters, or weather adjustments.
+        </div>
+      </div>
+
+      <div class="assistant-quick-prompts">
+        <button class="quick-prompt-btn">Why did my route change?</button>
+        <button class="quick-prompt-btn">Which route is safest?</button>
+        <button class="quick-prompt-btn">How can I reduce cost?</button>
+        <button class="quick-prompt-btn">What if it rains?</button>
+      </div>
+
+      <div class="panel-footer">
+        <input type="text" id="assistant-input" placeholder="Type a message or question..." autocomplete="off">
+        <button id="send-assistant-msg" class="send-btn" title="Send message">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" x2="11" y1="2" y2="13"/><polyline points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: API Key Settings -->
+  <div id="settings-modal" class="modal-backdrop" style="display: none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>API Configuration Console</h3>
+        <button class="close-modal-btn" id="close-settings-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-info">ContextoMap AI operates client-side. To power semantic insights and direct route plotting, configure your keys here. Keys are persisted in your local sandbox.</p>
+        
+        <div class="modal-input-group">
+          <label for="gemini-key-input">Gemini API Key (Generative AI & Assistant)</label>
+          <input type="password" id="gemini-key-input" placeholder="AIzaSy...">
+          <span class="help-text">Obtain a free tier key from Google AI Studio.</span>
+        </div>
+
+        <div class="modal-input-group">
+          <label for="ors-key-input">OpenRouteService API Key (Road Network Routing)</label>
+          <input type="password" id="ors-key-input" placeholder="5b3ce359...">
+          <span class="help-text">Enables precise driving paths on the map. Optional.</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="secondary-btn" id="clear-keys-btn">Reset Keys</button>
+        <button class="primary-btn" id="save-keys-btn">Save Configurations</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Location Disambiguation (Did You Mean?) -->
+  <div id="disambig-modal" class="modal-backdrop" style="display: none;">
+    <div class="modal-card select-modal">
+      <div class="modal-header">
+        <h3 id="disambig-title">Ambiguity Detected</h3>
+        <button class="close-modal-btn" id="close-disambig-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="disambig-prompt">Multiple spatial coordinates match your query. Please select the intended location:</p>
+        <div class="disambig-list" id="disambig-options-list">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TELEMETRY / DEBUG DRAWER -->
+  <div id="debug-drawer" class="debug-drawer">
+    <div class="debug-header">
+      <h3>System Telemetry Debugger</h3>
+      <button id="close-debug-btn" class="close-debug-btn">&times;</button>
+    </div>
+    <div class="debug-body">
+      <div class="debug-section">
+        <h4>Geocoding Output</h4>
+        <pre id="debug-geo">No active query telemetry</pre>
+      </div>
+      <div class="debug-section">
+        <h4>Weather Vectors</h4>
+        <pre id="debug-weather">No weather telemetry</pre>
+      </div>
+      <div class="debug-section">
+        <h4>Transit Matrix & Custom Calculations</h4>
+        <pre id="debug-calculations">No dynamic score data</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaflet Map Script -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  
+  <!-- App Scripts -->
+  <script src="api.js"></script>
+  <script src="engine.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
